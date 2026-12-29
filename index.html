@@ -737,6 +737,55 @@
     </div>
   </div>
 
+  <!-- Master Ibadah Modal -->
+  <div id="masterIbadahModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeMasterIbadahModal()"></div>
+    <div class="toy-card w-full max-w-lg relative z-10 overflow-hidden">
+      <div class="bg-[#FACC15] p-4 flex justify-between items-center border-b-4 border-[#CA8A04]">
+        <h3 id="masterModalTitle" class="text-amber-900 font-black text-lg"><i class="fas fa-list-check mr-2"></i>Form Master Ibadah</h3>
+        <button onclick="closeMasterIbadahModal()" class="text-amber-900/80 hover:text-amber-900"><i class="fas fa-times text-xl"></i></button>
+      </div>
+      <form id="masterIbadahForm" class="p-6 space-y-4">
+        <input type="hidden" id="master_id">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-slate-700 font-extrabold text-xs uppercase mb-1">Key (Unik, tanpa spasi)</label>
+            <input type="text" id="master_key" required class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-2xl focus:border-[#0073EC] outline-none font-bold font-mono" placeholder="contoh: dhuha">
+          </div>
+          <div>
+            <label class="block text-slate-700 font-extrabold text-xs uppercase mb-1">Poin</label>
+            <input type="number" id="master_poin" required min="1" class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-2xl focus:border-[#0073EC] outline-none font-bold" placeholder="10">
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-700 font-extrabold text-xs uppercase mb-1">Nama Ibadah</label>
+          <input type="text" id="master_name" required class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-2xl focus:border-[#0073EC] outline-none font-bold" placeholder="Contoh: Sholat Dhuha">
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-slate-700 font-extrabold text-xs uppercase mb-1">Icon (Font Awesome)</label>
+            <input type="text" id="master_icon" required value="fa-star" class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-2xl focus:border-[#0073EC] outline-none font-bold font-mono" placeholder="fa-star">
+          </div>
+          <div>
+            <label class="block text-slate-700 font-extrabold text-xs uppercase mb-1">Warna Tema</label>
+            <select id="master_color" class="w-full px-4 py-2.5 border-2 border-slate-200 rounded-2xl bg-white font-bold">
+              <option value="emerald">Hijau (emerald)</option>
+              <option value="blue">Biru (blue)</option>
+              <option value="purple">Ungu (purple)</option>
+              <option value="orange">Oranye (orange)</option>
+              <option value="pink">Merah Muda (pink)</option>
+              <option value="red">Merah (red)</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end space-x-3 pt-4 border-t-2 border-slate-100">
+          <button type="button" onclick="closeMasterIbadahModal()" class="px-4 py-2 rounded-2xl bg-slate-100 text-slate-600 font-extrabold hover:bg-slate-200">Batal</button>
+          <button type="submit" class="btn-toy btn-toy-yellow px-6 py-2">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // ============================================
     // KONFIGURASI APLIKASI (SAKLAR DEPLOYMENT)
@@ -2129,17 +2178,42 @@
       try {
         const res = await callServerFunction('getMasterIbadahList', authToken);
         const list = res.data || [];
+        const isSuperAdmin = currentUser && currentUser.role === 'superadmin';
         document.getElementById('contentArea').innerHTML = `
           <div class="toy-card p-6">
-            <h3 class="text-lg font-black text-slate-800 mb-4"><i class="fas fa-list-check text-[#FACC15] mr-2"></i>Master Data Ibadah</h3>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <h3 class="text-lg font-black text-slate-800"><i class="fas fa-list-check text-[#FACC15] mr-2"></i>Master Data Ibadah</h3>
+              ${isSuperAdmin ? `
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="downloadMasterTemplate()" class="btn-toy btn-toy-blue px-4 py-2 text-xs">
+                    <i class="fas fa-file-csv mr-1.5"></i>Template
+                  </button>
+                  <button onclick="document.getElementById('importMasterFile').click()" class="btn-toy btn-toy-orange px-4 py-2 text-xs">
+                    <i class="fas fa-file-import mr-1.5"></i>Import
+                  </button>
+                  <input type="file" id="importMasterFile" accept=".csv" class="hidden" onchange="handleImportMasterIbadah(event)">
+                  <button onclick="openMasterIbadahModal()" class="btn-toy btn-toy-green px-4 py-2 text-xs">
+                    <i class="fas fa-plus mr-1.5"></i>Tambah
+                  </button>
+                </div>
+              ` : ''}
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${list.map(m => `
-                <div class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-between">
-                  <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-${m.color}-100 text-${m.color}-600 flex items-center justify-center"><i class="fas ${m.icon}"></i></div>
-                    <div><p class="font-black text-slate-800 text-sm">${m.name}</p><p class="text-xs font-bold text-slate-400 font-mono">${m.key}</p></div>
+                <div class="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 flex flex-col justify-between gap-3">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                      <div class="w-10 h-10 rounded-xl bg-${m.color}-100 text-${m.color}-600 flex items-center justify-center"><i class="fas ${m.icon}"></i></div>
+                      <div><p class="font-black text-slate-800 text-sm">${m.name}</p><p class="text-xs font-bold text-slate-400 font-mono">${m.key}</p></div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-green-100 text-green-700 font-black text-xs">+${m.poin}</span>
                   </div>
-                  <span class="px-3 py-1 rounded-full bg-green-100 text-green-700 font-black text-xs">+${m.poin}</span>
+                  ${isSuperAdmin ? `
+                    <div class="flex space-x-2 pt-2 border-t border-slate-200">
+                      <button onclick="openMasterIbadahModal('${m.id}','${m.key}','${m.name}',${m.poin},'${m.icon}','${m.color}')" class="flex-1 btn-toy btn-toy-blue py-1.5 text-xs"><i class="fas fa-edit mr-1"></i>Edit</button>
+                      <button onclick="deleteMasterIbadah('${m.id}')" class="flex-1 btn-toy btn-toy-red py-1.5 text-xs"><i class="fas fa-trash mr-1"></i>Hapus</button>
+                    </div>
+                  ` : ''}
                 </div>`).join('')}
             </div>
           </div>
@@ -2147,14 +2221,118 @@
       } finally { hideLoading(); }
     }
 
+    function openMasterIbadahModal(id = '', key = '', name = '', poin = 10, icon = 'fa-star', color = 'emerald') {
+      document.getElementById('master_id').value = id;
+      document.getElementById('master_key').value = key;
+      document.getElementById('master_name').value = name;
+      document.getElementById('master_poin').value = poin;
+      document.getElementById('master_icon').value = icon;
+      document.getElementById('master_color').value = color;
+      document.getElementById('masterModalTitle').innerHTML = id
+        ? '<i class="fas fa-edit mr-2"></i>Edit Master Ibadah'
+        : '<i class="fas fa-plus-circle mr-2"></i>Tambah Master Ibadah';
+      document.getElementById('masterIbadahModal').classList.remove('hidden');
+    }
+
+    function closeMasterIbadahModal() {
+      document.getElementById('masterIbadahModal').classList.add('hidden');
+    }
+
+    document.getElementById('masterIbadahForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('master_id').value;
+      const key = document.getElementById('master_key').value.trim().toLowerCase().replace(/\s+/g, '_');
+      const name = document.getElementById('master_name').value.trim();
+      const poin = Number(document.getElementById('master_poin').value);
+      const icon = document.getElementById('master_icon').value.trim() || 'fa-star';
+      const color = document.getElementById('master_color').value;
+
+      closeMasterIbadahModal();
+      showLoading();
+      const res = await callServerFunction('saveMasterIbadahItem', authToken, id, name, poin, icon, color, key);
+      hideLoading();
+      showToast(res.success ? 'Master ibadah berhasil disimpan!' : res.error, res.success ? 'success' : 'error');
+      loadMasterIbadahPage();
+    });
+
+    async function deleteMasterIbadah(id) {
+      const confirm = await Swal.fire({
+        title: 'Hapus item ibadah ini?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#EF4444',
+        cancelButtonColor: '#94A3B8',
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal'
+      });
+      if (!confirm.isConfirmed) return;
+      showLoading();
+      const res = await callServerFunction('deleteMasterIbadahItem', authToken, id);
+      hideLoading();
+      showToast(res.success ? 'Item ibadah dihapus!' : res.error, res.success ? 'success' : 'error');
+      loadMasterIbadahPage();
+    }
+
+    function downloadMasterTemplate() {
+      const csvContent = "key,name,poin,icon,color\n" +
+        "dhuha,Sholat Dhuha,10,fa-sun,orange\n" +
+        "tilawah,Tilawah 1 Juz,15,fa-book-open,emerald\n" +
+        "dzikir,Dzikir Pagi Petang,10,fa-heart,pink\n";
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'template_master_ibadah.csv';
+      link.click();
+      showToast('Template CSV berhasil diunduh!');
+    }
+
+    function handleImportMasterIbadah(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+        if (lines.length <= 1) {
+          showToast('File CSV kosong atau tidak memiliki data.', 'error');
+          return;
+        }
+        showLoading();
+        let importedCount = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.trim());
+          if (cols.length >= 3) {
+            const key = cols[0].toLowerCase().replace(/\s+/g, '_');
+            const name = cols[1];
+            const poin = Number(cols[2]) || 10;
+            const icon = cols[3] || 'fa-star';
+            const color = cols[4] || 'blue';
+            const res = await callServerFunction('saveMasterIbadahItem', authToken, '', name, poin, icon, color, key);
+            if (res.success) importedCount++;
+          }
+        }
+        hideLoading();
+        event.target.value = '';
+        showToast(`${importedCount} data master ibadah berhasil diimport!`);
+        loadMasterIbadahPage();
+      };
+      reader.readAsText(file);
+    }
+
     async function loadReports() {
       showLoading();
       try {
         const res = await callServerFunction('getUsers', authToken, currentUser.schoolId, null);
         const students = (res.data || []).filter(u => u.role === 'siswa');
+        window.reportStudentsCache = students;
         document.getElementById('contentArea').innerHTML = `
           <div class="toy-card p-6">
-            <h3 class="text-lg font-black text-slate-800 mb-4"><i class="fas fa-file-download text-[#0073EC] mr-2"></i>Download Laporan Siswa</h3>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <h3 class="text-lg font-black text-slate-800"><i class="fas fa-file-download text-[#0073EC] mr-2"></i>Download Laporan Siswa</h3>
+              <button onclick="downloadAllReportsExcel()" class="btn-toy btn-toy-green px-4 py-2 text-xs">
+                <i class="fas fa-file-excel mr-1.5"></i>Download Excel Semua
+              </button>
+            </div>
             <div class="space-y-2">
               ${students.map(s => `
                 <div class="p-3 rounded-2xl border-2 border-slate-100 bg-slate-50 flex justify-between items-center">
@@ -2165,6 +2343,27 @@
           </div>
         `;
       } finally { hideLoading(); }
+    }
+
+    function downloadAllReportsExcel() {
+      const students = window.reportStudentsCache || [];
+      if (students.length === 0) {
+        showToast('Tidak ada data siswa untuk diunduh.', 'error');
+        return;
+      }
+      let csv = "\uFEFFNo,NIS,Nama Lengkap,Kelas,Sekolah,Total Poin,Status\n";
+      students.forEach((s, idx) => {
+        const name = `"${String(s.name || '').replace(/"/g, '""')}"`;
+        const cls = `"${String(s.className || '-').replace(/"/g, '""')}"`;
+        const sch = `"${String(s.schoolName || '-').replace(/"/g, '""')}"`;
+        csv += `${idx + 1},${s.nis || ''},${name},${cls},${sch},${s.totalPoin || 0},${s.status || 'active'}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Laporan_Semua_Siswa_${todayIso}.csv`;
+      link.click();
+      showToast('Laporan Excel (CSV) semua siswa berhasil diunduh!');
     }
 
     async function downloadStudentPdf(uid) {
