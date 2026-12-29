@@ -1987,9 +1987,20 @@
         const list = (res.data || []).filter(u => u.role === 'siswa');
         document.getElementById('contentArea').innerHTML = `
           <div class="toy-card p-6">
-            <div class="flex justify-between items-center mb-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <h3 class="text-lg font-black text-slate-800"><i class="fas fa-user-graduate text-[#FF7F11] mr-2"></i>Daftar Siswa</h3>
-              <button onclick="openStudentModal('add')" class="btn-toy btn-toy-orange px-4 py-2 text-sm"><i class="fas fa-plus mr-1"></i>Tambah Siswa</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="downloadStudentTemplate()" class="btn-toy btn-toy-blue px-4 py-2 text-xs">
+                  <i class="fas fa-file-csv mr-1.5"></i>Template
+                </button>
+                <button onclick="document.getElementById('importStudentFile').click()" class="btn-toy btn-toy-green px-4 py-2 text-xs">
+                  <i class="fas fa-file-excel mr-1.5"></i>Import Excel
+                </button>
+                <input type="file" id="importStudentFile" accept=".csv,.txt" class="hidden" onchange="handleImportStudents(event)">
+                <button onclick="openStudentModal('add')" class="btn-toy btn-toy-orange px-4 py-2 text-xs">
+                  <i class="fas fa-plus mr-1.5"></i>Tambah Siswa
+                </button>
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-sm">
@@ -2047,6 +2058,53 @@
       const res = await callServerFunction('deleteUser', authToken, uid);
       showToast(res.success ? 'Siswa dihapus' : res.error, res.success ? 'success' : 'error');
       loadStudentManagement();
+    }
+
+    function downloadStudentTemplate() {
+      const defaultClassId = currentUser.role === 'walikelas' ? (currentUser.classId || 'CLS001') : 'CLS001';
+      const csvContent = "\uFEFFnis,name,password,classId\n" +
+        `2026010,Ahmad Dani,edudigital,${defaultClassId}\n` +
+        `2026011,Siti Nurhaliza,edudigital,${defaultClassId}\n` +
+        `2026012,Budi Hartono,edudigital,${defaultClassId}\n`;
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'template_import_siswa.csv';
+      link.click();
+      showToast('Template Excel (CSV) siswa berhasil diunduh!');
+    }
+
+    function handleImportStudents(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const text = e.target.result.replace(/^\uFEFF/, '');
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+        if (lines.length <= 1) {
+          showToast('File CSV/Excel kosong atau tidak memiliki data.', 'error');
+          return;
+        }
+        showLoading();
+        let importedCount = 0;
+        const delimiter = lines[0].includes(';') ? ';' : ',';
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(delimiter).map(c => c.trim().replace(/^"|"$/g, ''));
+          if (cols.length >= 2 && cols[0] && cols[1]) {
+            const nis = cols[0];
+            const name = cols[1];
+            const password = cols[2] || 'edudigital';
+            const classId = currentUser.role === 'walikelas' ? currentUser.classId : (cols[3] || '');
+            const res = await callServerFunction('addUser', authToken, nis, name, password, 'siswa', currentUser.schoolId, classId);
+            if (res.success) importedCount++;
+          }
+        }
+        hideLoading();
+        event.target.value = '';
+        showToast(`${importedCount} data siswa berhasil diimport!`);
+        loadStudentManagement();
+      };
+      reader.readAsText(file);
     }
 
     function viewStudentHistory(studentId, studentName) {
